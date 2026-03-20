@@ -1,0 +1,99 @@
+{
+  "dashboards": [
+    {
+      "name": "Flagship-Pioneering-Platform-Health",
+      "description": "EKS, ECS Fargate, Lambda, and S3 replication monitoring",
+      "widgets": [
+        {
+          "title": "EKS Node Availability",
+          "type": "metric",
+          "metrics": [
+            {"namespace": "ContainerInsights", "metric": "node_status_condition_ready", "cluster": "flagship-prod-bioinfo-cluster"},
+            {"namespace": "ContainerInsights", "metric": "node_cpu_utilization", "cluster": "flagship-prod-bioinfo-cluster"},
+            {"namespace": "ContainerInsights", "metric": "node_memory_utilization", "cluster": "flagship-prod-bioinfo-cluster"}
+          ]
+        },
+        {
+          "title": "ECS Genomics Batch Jobs",
+          "type": "metric",
+          "metrics": [
+            {"namespace": "AWS/ECS", "metric": "RunningTaskCount", "cluster": "flagship-prod-genomics-batch"},
+            {"namespace": "AWS/ECS", "metric": "CPUUtilization", "cluster": "flagship-prod-genomics-batch"},
+            {"namespace": "AWS/ECS", "metric": "MemoryUtilization", "cluster": "flagship-prod-genomics-batch"}
+          ]
+        },
+        {
+          "title": "Lambda Remediation Metrics",
+          "type": "metric",
+          "metrics": [
+            {"namespace": "AWS/Lambda", "metric": "Invocations", "function": "flagship-prod-ec2autorecovery"},
+            {"namespace": "AWS/Lambda", "metric": "Errors", "function": "flagship-prod-ec2autorecovery"},
+            {"namespace": "AWS/Lambda", "metric": "Throttles", "function": "flagship-prod-iamkeyrotationenforcer"},
+            {"namespace": "AWS/Lambda", "metric": "Duration", "function": "flagship-prod-s3replicationlagalert"}
+          ]
+        },
+        {
+          "title": "S3 Genomics Replication",
+          "type": "metric",
+          "metrics": [
+            {"namespace": "AWS/S3", "metric": "ReplicationLatency", "bucket": "flagship-prod-genomics-data", "rule": "CrossRegionReplication"},
+            {"namespace": "AWS/S3", "metric": "BytesPendingReplication", "bucket": "flagship-prod-genomics-data"},
+            {"namespace": "AWS/S3", "metric": "OperationsPendingReplication", "bucket": "flagship-prod-genomics-data"}
+          ]
+        }
+      ]
+    }
+  ],
+  "alarms": [
+    {
+      "name": "flagship-prod-EKSNodeNotReady",
+      "description": "EKS node not ready — bioinformatics workload impact",
+      "metric": "node_status_condition_ready",
+      "namespace": "ContainerInsights",
+      "threshold": 1,
+      "comparison": "LessThanThreshold",
+      "evaluation_periods": 2,
+      "severity": "CRITICAL"
+    },
+    {
+      "name": "flagship-prod-S3ReplicationLag",
+      "description": "S3 genomics data replication lag > 15 min — DR objective at risk",
+      "metric": "ReplicationLatency",
+      "namespace": "AWS/S3",
+      "threshold": 900,
+      "comparison": "GreaterThanThreshold",
+      "evaluation_periods": 2,
+      "severity": "CRITICAL"
+    },
+    {
+      "name": "flagship-prod-ECSTaskFailed",
+      "description": "ECS Fargate genomics batch task failed",
+      "metric": "FailedTaskCount",
+      "namespace": "AWS/ECS",
+      "threshold": 1,
+      "comparison": "GreaterThanOrEqualToThreshold",
+      "evaluation_periods": 1,
+      "severity": "WARNING"
+    },
+    {
+      "name": "flagship-prod-LambdaThrottled",
+      "description": "Lambda remediation function throttled — automation blocked",
+      "metric": "Throttles",
+      "namespace": "AWS/Lambda",
+      "threshold": 5,
+      "comparison": "GreaterThanThreshold",
+      "evaluation_periods": 2,
+      "severity": "WARNING"
+    },
+    {
+      "name": "flagship-prod-IAMKeyExpiringSoon",
+      "description": "IAM access key approaching 90-day rotation deadline",
+      "metric": "IAMKeyAgeWarning",
+      "namespace": "FlagshipPioneering/IAM",
+      "threshold": 1,
+      "comparison": "GreaterThanOrEqualToThreshold",
+      "evaluation_periods": 1,
+      "severity": "WARNING"
+    }
+  ]
+}
